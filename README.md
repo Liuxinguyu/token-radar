@@ -4,7 +4,7 @@
 [![Token Radar rank](https://make.fun/badge/token-radar-01/Liuxinguyu/token-radar/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard)
 [![Token Radar rewards](https://make.fun/badge/token-radar-01/Liuxinguyu/token-radar/reward.svg)](https://make.fun/bounty/token-radar-01)
 
-Token Radar ranks protocols that record no token in the sealed input. Open any row to see the signal breakdown and a six-step farm plan with suggested trial costs, time estimates, and an exit check. Use the Early finds filter to focus on below-floor candidates. The Live tokens tab shows recorded market caps for the top 24 non-exchange protocols with positive market caps.
+Token Radar ranks protocols that record no token in the sealed input. Open any row to see the signal breakdown and a six-step farm plan with suggested trial costs, time estimates, and an exit check. Use the Early finds filter to focus on below-floor candidates, or New listings for the 26 protocols first tracked within 90 days of the snapshot. The Fastest movers strip on the board surfaces the top 5 protocols by 7-day TVL change. The Live tokens tab shows recorded market caps for the top 24 non-exchange protocols with positive market caps. The Methodology tab breaks the board down by category (protocol count, total and average implied value, share of board) and by chain (top 8 chains by board protocols).
 
 ## Run locally
 
@@ -40,7 +40,7 @@ The sealed DefiLlama snapshot is dated **2026-11-14** and contains 758 protocols
 - `main.ts` reads the snapshot, validates the board, and writes the output bundle.
 - `lib/model.ts` contains candidate selection, scoring, and farm plans.
 - `dashboard/` contains the offline board, detail, live-token, and methodology views.
-- `screenshots/` contains Chromium captures of the board, detail, and filtered views.
+- `screenshots/` contains Chromium captures of the board, detail, filtered and new-listings views.
 - `vendor/makefun-board.ts` builds the make.fun dossier.
 - Generated `board.json` contains ranked rows and plans. Generated `data.js` supplies the dashboard. Generated `dossier.json` packages dashboard source and screenshots for judging.
 - `LICENSE` contains the MIT license.

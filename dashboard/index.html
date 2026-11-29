@@ -31,11 +31,30 @@
         <thead><tr>
           <th scope="col">Category</th>
           <th scope="col" class="number">Protocols</th>
+          <th scope="col" class="number">Total implied value (USD)</th>
           <th scope="col" class="number">Average implied value (USD)</th>
+          <th scope="col" class="number">Share of board</th>
+        </tr></thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+  </section>
+</template>
+<template id="chain-summary">
+  <section class="panel method chain-summary" aria-labelledby="chain-summary-heading">
+    <div class="panel-heading"><h2 id="chain-summary-heading">Ranked board by chain · top 8</h2></div>
+    <div class="table-wrap">
+      <table aria-labelledby="chain-summary-heading">
+        <thead><tr>
+          <th scope="col">Chain</th>
+          <th scope="col" class="number">Board protocols on chain</th>
+          <th scope="col" class="number">Total implied value (USD)</th>
         </tr></thead>
         <tbody></tbody>
       </table>
     </div>
+    <p class="muted">A protocol deployed on several chains counts once per chain it lists.</p>
   </section>
 </template>
 </body>

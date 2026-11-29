@@ -17,6 +17,8 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (char) =>
 const dollars = (value) => value === null ? 'Unreported' : money.format(value);
 const categoryOf = (row) => row.category ?? 'Uncategorized';
 const cohortOf = (row) => row.watchlist ? 'Watchlist' : 'Early find';
+/** First tracked within 90 days of the snapshot: the new-listings cohort. */
+const isNew = (row) => row.age_days !== null && row.age_days !== undefined && row.age_days <= 90;
 const factor = (value) => '×' + multiplier.format(value);
 document.querySelector('#snapshot').textContent = 'SNAPSHOT / ' + radar.as_of;
 
@@ -41,7 +43,7 @@ function renderRows(view) {
     (!query || [row.name, row.slug, categoryOf(row), ...row.chains].some((value) => value.toLowerCase().includes(query))) &&
     (!state.category || categoryOf(row) === state.category) &&
     (!state.chain || row.chains.includes(state.chain)) &&
-    (!state.cohort || cohortOf(row) === state.cohort) &&
+    (!state.cohort || (state.cohort === 'New listing' ? isNew(row) : cohortOf(row) === state.cohort)) &&
     row.tvl_usd >= Number(state.min));
   visible.sort((a, b) => state.sort === 'rank' ? a.rank - b.rank :
     (b[state.sort] ?? -Infinity) - (a[state.sort] ?? -Infinity) || (a.rank ?? 0) - (b.rank ?? 0));
@@ -54,7 +56,7 @@ function renderRows(view) {
       ${live ? '' : `<td class="rank">${String(row.rank).padStart(2, '0')}</td>`}
       <td>${live ? `<strong>${escape(row.name)}</strong>` :
         `<a class="row-link" href="#protocol/${encodeURIComponent(row.slug)}">${escape(row.name)}</a>
-          <span class="cohort ${row.watchlist ? '' : 'early'}">${cohortOf(row)}</span>`}</td>
+          <span class="cohort ${row.watchlist ? '' : 'early'}">${cohortOf(row)}</span>${isNew(row) ? ' <span class="cohort new">NEW</span>' : ''}`}</td>
       <td>${escape(categoryOf(row))}</td><td>${chainBadges(row.chains)}</td>
       <td class="number" title="${whole.format(row.tvl_usd)}">${dollars(row.tvl_usd)}</td>
       <td class="number ${change === null || change === 0 ? 'muted' : change > 0 ? 'up' : 'down'}">${change === null ? 'Unreported' : percent.format(change) + '%'}</td>
@@ -72,6 +74,8 @@ function renderBoard(view) {
   ];
   const sorts = live ? [['mcap_usd', 'Market cap']] : [['rank', 'Board rank'], ['implied_value_usd', 'Implied value']];
   sorts.push(['tvl_usd', 'TVL'], ['change_7d', '7d change']);
+  const movers = live ? [] : [...rows].filter((row) => row.change_7d !== null)
+    .sort((a, b) => b.change_7d - a.change_7d).slice(0, 5);
   root.innerHTML = `<section class="hero">
     <div>
       <p class="eyebrow">${live ? 'MARKET REFERENCE' : 'PRE-TOKEN RESEARCH'}</p>
@@ -81,6 +85,14 @@ function renderBoard(view) {
     </div>
     <dl class="stats">${stats.map(([value, label]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
   </section>
+  ${live ? '' : `<section class="movers panel" aria-label="Fastest movers by 7-day TVL change">
+    <div class="panel-heading"><h2>Fastest movers · 7d TVL change</h2><span>TOP 5 OF ${rows.length}</span></div>
+    <ol>${movers.map((row) => `<li><a href="#protocol/${encodeURIComponent(row.slug)}">
+      <strong>${escape(row.name)}</strong>
+      <span class="mover-change ${row.change_7d > 0 ? 'up' : 'down'}">${percent.format(row.change_7d)}%</span>
+      <small>Rank ${String(row.rank).padStart(2, '0')} · TVL ${dollars(row.tvl_usd)} · Implied ${dollars(row.implied_value_usd)}</small>
+    </a></li>`).join('')}</ol>
+  </section>`}
   <section class="board" aria-label="${live ? 'Market comparisons' : 'Protocol rankings'}">
     <div class="filters">
       <label class="search">Search<input type="search" name="query" placeholder="Name, category or chain" value="${escape(state.query)}"></label>
@@ -90,7 +102,7 @@ function renderBoard(view) {
       <label>Sort by<select name="sort">${sorts.map(([value, label]) => `<option value="${value}" ${state.sort === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
     </div>
     <div class="results-bar">
-      ${live ? '' : `<div class="cohorts" aria-label="Cohort">${[['', 'All protocols'], ['Watchlist', 'Watchlist'], ['Early find', 'Early finds']]
+      ${live ? '' : `<div class="cohorts" aria-label="Cohort">${[['', 'All protocols'], ['Watchlist', 'Watchlist'], ['Early find', 'Early finds'], ['New listing', 'New listings']]
         .map(([value, label]) => `<button data-cohort="${value}" aria-pressed="${state.cohort === value}">${label}</button>`).join('')}</div>`}
       <span id="results" role="status"></span><button class="reset" id="reset">Clear filters</button>
     </div>
@@ -138,7 +150,7 @@ function renderDetail(row) {
   const pairs = (items) => items.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('');
   root.innerHTML = `<a class="back" href="#board">← Ranked board</a>
     <section class="hero detail-hero"><div>
-      <p class="eyebrow">RANK ${String(row.rank).padStart(2, '0')} / ${escape(cohortOf(row).toUpperCase())}</p>
+      <p class="eyebrow">RANK ${String(row.rank).padStart(2, '0')} / ${escape(cohortOf(row).toUpperCase())}${isNew(row) ? ' · NEW ON RADAR' : ''}</p>
       <h1>${escape(row.name)}</h1><p class="intro">${escape(categoryOf(row))} · No token recorded in the snapshot</p>
     </div><dl class="stats"><div><dt>Implied launch value</dt><dd>${dollars(row.implied_value_usd)}</dd></div></dl></section>
     <div class="detail-grid">
@@ -159,20 +171,48 @@ function renderDetail(row) {
 
 function renderCategorySummary() {
   const categories = new Map();
+  let boardTotal = 0;
   for (const row of radar.rows) {
     const category = categoryOf(row);
     const stats = categories.get(category) ?? { count: 0, total: 0 };
     stats.count++;
     stats.total += row.implied_value_usd;
+    boardTotal += row.implied_value_usd;
     categories.set(category, stats);
   }
   const ordered = [...categories].sort(([a, first], [b, second]) =>
-    second.count - first.count || a.localeCompare(b));
+    second.total - first.total || a.localeCompare(b));
   const summary = document.querySelector('#category-summary').content.cloneNode(true);
   const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
   summary.querySelector('tbody').innerHTML = ordered.map(([category, { count, total }]) =>
     `<tr><th scope="row">${escape(category)}</th><td class="number">${count}</td>
-      <td class="number">${usd.format(total / count)}</td></tr>`).join('');
+      <td class="number">${usd.format(total)}</td><td class="number">${usd.format(total / count)}</td>
+      <td class="number">${(100 * total / boardTotal).toFixed(1)}%</td></tr>`).join('');
+  summary.querySelector('tfoot').innerHTML =
+    `<tr><th scope="row">All categories</th><td class="number">${radar.rows.length}</td>
+      <td class="number">${usd.format(boardTotal)}</td><td class="number">${usd.format(boardTotal / radar.rows.length)}</td>
+      <td class="number">100.0%</td></tr>`;
+  root.append(summary);
+}
+
+/** The chains the board actually runs on: protocols per chain and their implied value. */
+function renderChainSummary() {
+  const chains = new Map();
+  for (const row of radar.rows) {
+    for (const chain of new Set(row.chains)) {
+      const stats = chains.get(chain) ?? { count: 0, total: 0 };
+      stats.count++;
+      stats.total += row.implied_value_usd;
+      chains.set(chain, stats);
+    }
+  }
+  const ordered = [...chains].sort(([a, first], [b, second]) =>
+    second.count - first.count || second.total - first.total || a.localeCompare(b)).slice(0, 8);
+  const summary = document.querySelector('#chain-summary').content.cloneNode(true);
+  const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  summary.querySelector('tbody').innerHTML = ordered.map(([chain, { count, total }]) =>
+    `<tr><th scope="row">${escape(chain)}</th><td class="number">${count}</td>
+      <td class="number">${usd.format(total)}</td></tr>`).join('');
   root.append(summary);
 }
 
@@ -199,6 +239,7 @@ function renderMethod() {
     <p>The board includes every sealed watchlist entry and the highest-scoring eligible pre-token records below the ${dollars(radar.floor_usd)} watchlist floor. The early screen excludes visible product and version markers. Parent relationships are unavailable in the input.</p>
     <p>Live tokens shows the top ${radar.live_size} non-exchange protocols with a recorded positive market cap. DefiLlama tracked the source snapshot as of ${radar.as_of}.</p></section>`;
   renderCategorySummary();
+  renderChainSummary();
 }
 
 function route() {
