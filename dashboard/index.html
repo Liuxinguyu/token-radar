@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; base-uri 'none'; form-action 'none'">
+<title>Token Radar · Launch research</title>
+<link rel="stylesheet" href="app.css">
+<script defer src="../data.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="bar">
+  <div class="shell mast">
+    <a class="brand" href="#board"><span class="mark" aria-hidden="true"></span> TOKEN RADAR</a>
+    <nav aria-label="Views">
+      <a href="#board" data-view="board">Ranked board</a>
+      <a href="#live" data-view="live">Live tokens</a>
+      <a href="#model" data-view="model">Methodology</a>
+    </nav>
+    <span id="snapshot" class="snapshot"></span>
+  </div>
+</header>
+<main class="shell" id="content" tabindex="-1"></main>
+<template id="category-summary">
+  <section class="panel method category-summary" aria-labelledby="category-summary-heading">
+    <div class="panel-heading"><h2 id="category-summary-heading">Ranked board by category</h2></div>
+    <div class="table-wrap">
+      <table aria-labelledby="category-summary-heading">
+        <thead><tr>
+          <th scope="col">Category</th>
+          <th scope="col" class="number">Protocols</th>
+          <th scope="col" class="number">Average implied value (USD)</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</template>
+</body>
+</html>
