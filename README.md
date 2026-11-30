@@ -1,10 +1,10 @@
-# Token Radar v2: 178 ranked pre-token protocols, 40 watchlist, 138 early finds, 24 live tokens — implied values from a $50M-floor DeFiLlama snapshot
+# Token Radar v2 · 758 ranked protocols from the 2026-11-14 DeFiLlama snapshot
 
 [![make.fun Token Radar](https://make.fun/badge/token-radar-01.svg)](https://make.fun/bounty/token-radar-01)
 [![Token Radar rank](https://make.fun/badge/token-radar-01/Liuxinguyu/token-radar/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard)
 [![Token Radar rewards](https://make.fun/badge/token-radar-01/Liuxinguyu/token-radar/reward.svg)](https://make.fun/bounty/token-radar-01)
 
-Token Radar ranks protocols that record no token in the sealed input. Open any row to see the signal breakdown and a six-step farm plan with suggested trial costs, time estimates, and an exit check. Use the Early finds filter to focus on below-floor candidates, or New listings for the 26 protocols first tracked within 90 days of the snapshot. The Fastest movers strip on the board surfaces the top 5 protocols by 7-day TVL change. The Live tokens tab shows recorded market caps for the top 24 non-exchange protocols with positive market caps. The Methodology tab breaks the board down by category (protocol count, total and average implied value, share of board) and by chain (top 8 chains by board protocols).
+Token Radar ranks all protocols in the sealed snapshot by implied value. Open any row to see the signal breakdown and a six-step plan. Pre-token rows show trial and exit checks alongside hourly scenarios. Live rows show market cap and a research-only plan. Use Early finds for below-floor pre-token rows, Live for all 128 live rows, or New listings for the 53 protocols first tracked within 90 days of the snapshot. Fastest movers shows the top 5 by 7-day TVL change. The Live tokens tab shows the top 24 non-exchange protocols by positive market cap. Methodology summarizes the board by category and by chain.
 
 ## Run locally
 
@@ -29,16 +29,38 @@ Open `/tmp/tr-out/dashboard/index.html` in a browser. The page loads the sibling
 | Chain diversity | `1 + 0.04 × max(0, min(distinct chains, 5) − 1)` gives 1.00–1.16×. |
 | Tail momentum | `1 + 0.15 × clamp((raw change − clamped change) / 240, −1, 1)` gives 0.85–1.15× and only activates outside the growth clamp. |
 
-Category weights encode a qualitative launch-precedent assumption. Implied value is a launch scenario, with no estimated probability or wallet-level payout. Trial budgets and check-in windows are plan parameters. Confirm supported workflows and actual fees in the protocol’s own documentation and interface.
+Category weights encode a qualitative launch-precedent assumption. Implied value is a scenario for comparison with other protocols and, where available, recorded market caps. Trial budgets and check-in windows are plan parameters.
 
 ## Data
 
-The sealed DefiLlama snapshot is dated **2026-11-14** and contains 758 protocols tracked at $5M TVL or above. The $50M floor defines the house watchlist. The board keeps every watchlist slug and adds up to 160 high-scoring, below-floor records with no market cap, CoinGecko ID, or symbol. The early screen excludes visible version markers, exchange names, and wrapped, staked, or bridged product categories. The sealed records omit parent-protocol relationships, so some product relationships may be invisible.
+The sealed DefiLlama `/protocols` snapshot was fetched on **2026-11-14 at 01:18:33 UTC** and contains 758 protocols tracked at $5M TVL or above. The watchlist floor is $50M. The board accounts for all 758 rows as 40 watchlist entries, 363 early finds, 227 other pre-token protocols at or above the floor, and 128 live protocols. A positive reported market cap classifies a row as live. The other 630 rows count as pre-token, including zero, negative and missing caps. Early finds are pre-token protocols below the floor and outside the watchlist. New listings total 53, including 35 early finds.
+
+## Validation
+
+Run `node scripts/validate.mjs` with Node 22 to regenerate [the full report](scripts/validation.json), including both models' per-family means. The script uses the shipped radar-2 model and the same sealed snapshot. The error metric is `|ln(implied value / market cap)|` across protocols with positive reported market cap. The base-only baseline is `max(1, round(TVL × 0.25))`.
+
+| Evaluation | n | radar-2 mean | radar-2 median | Baseline mean | Baseline median |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Overall | 128 protocols | 1.7897 | 1.5821 | 1.7683 | 1.5914 |
+| Across family means | 85 families | 1.7043 | 1.6262 | 1.7042 | 1.6988 |
+| Walk-forward train, before 2026-01-01 | 86 protocols | 1.6409 | 1.4437 | 1.6296 | 1.3937 |
+| Walk-forward test, on or after 2026-01-01 | 9 protocols | 2.1901 | 2.3681 | 2.1583 | 1.9402 |
+
+Families use category × first chain. Of the 85 families, 65 have one protocol. The model has no fitted parameters, so leave-one-family-out cannot refit. This is a grouped error evaluation. The walk-forward comparison scores both date cohorts with the same fixed model and baseline. The 33 undated protocols appear in the overall and grouped results. The small test cohort (n=9) limits interpretation.
+
+**Keep radar-2.** Replacement requires a reduction of more than 10% in mean error versus the baseline. Radar-2’s overall mean error is 1.2% higher and its median is slightly lower.
+
+## Net $/hour
+
+`Net $/hour = (P(airdrop) × 0.00002 × implied value − trial cost) / 0.7083`. The scenario assumes a single active farmer gets 0.002% of implied token value, an airdrop probability of 25% in the base case and 5% in the conservative case, a trial cost of $50 at TVL of $100M or more and $25 below it, and 42.5 active minutes (0.7083 hours). The six step midpoints are 7.5 + 10 + 7.5 + 5 + 5 + 7.5 minutes. Check-in and settlement waits add zero active minutes.
+
+Results are rounded to cents and retain negative returns. The **consider** verdict requires at least +$5/h in the base case and a positive conservative result. In this snapshot, 114 of 630 pre-token rows qualify. Base results range from −$30.16/h to +$227,540.65/h. Live rows show **n/a**.
 
 ## Files
 
 - `main.ts` reads the snapshot, validates the board, and writes the output bundle.
-- `lib/model.ts` contains candidate selection, scoring, and farm plans.
+- `lib/model.ts` contains scoring, research and farm plans, and hourly scenarios.
+- `scripts/validate.mjs` evaluates the shipped model against reported market caps.
 - `dashboard/` contains the offline board, detail, live-token, and methodology views.
 - `screenshots/` contains Chromium captures of the board, detail, filtered and new-listings views.
 - `vendor/makefun-board.ts` builds the make.fun dossier.

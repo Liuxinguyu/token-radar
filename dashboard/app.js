@@ -16,7 +16,11 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (char) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const dollars = (value) => value === null ? 'Unreported' : money.format(value);
 const categoryOf = (row) => row.category ?? 'Uncategorized';
-const cohortOf = (row) => row.watchlist ? 'Watchlist' : 'Early find';
+const cohortOf = (row) => row.token_status === 'live' ? 'Live' :
+  row.watchlist ? 'Watchlist' : row.tvl_usd < radar.floor_usd ? 'Early find' : 'Pre-token';
+const hourly = new Intl.NumberFormat('en-US', {
+  style: 'currency', currency: 'USD', signDisplay: 'exceptZero', minimumFractionDigits: 2,
+});
 /** First tracked within 90 days of the snapshot: the new-listings cohort. */
 const isNew = (row) => row.age_days !== null && row.age_days !== undefined && row.age_days <= 90;
 const factor = (value) => '×' + multiplier.format(value);
@@ -52,11 +56,13 @@ function renderRows(view) {
   document.querySelector('tbody').innerHTML = visible.length ? visible.map((row) => {
     const change = row.change_7d;
     const value = live ? row.mcap_usd : row.implied_value_usd;
+    const label = live ? '' : cohortOf(row);
+    const badge = label === 'Live' ? 'live' : label === 'Early find' ? 'early' : '';
     return `<tr ${live ? '' : `data-slug="${escape(row.slug)}"`}>
       ${live ? '' : `<td class="rank">${String(row.rank).padStart(2, '0')}</td>`}
       <td>${live ? `<strong>${escape(row.name)}</strong>` :
         `<a class="row-link" href="#protocol/${encodeURIComponent(row.slug)}">${escape(row.name)}</a>
-          <span class="cohort ${row.watchlist ? '' : 'early'}">${cohortOf(row)}</span>${isNew(row) ? ' <span class="cohort new">NEW</span>' : ''}`}</td>
+          <span class="cohort ${badge}">${label === 'Live' ? 'LIVE' : label}</span>${isNew(row) ? ' <span class="cohort new">NEW</span>' : ''}`}</td>
       <td>${escape(categoryOf(row))}</td><td>${chainBadges(row.chains)}</td>
       <td class="number" title="${whole.format(row.tvl_usd)}">${dollars(row.tvl_usd)}</td>
       <td class="number ${change === null || change === 0 ? 'muted' : change > 0 ? 'up' : 'down'}">${change === null ? 'Unreported' : percent.format(change) + '%'}</td>
@@ -71,6 +77,7 @@ function renderBoard(view) {
   const rows = live ? radar.live : radar.rows;
   const stats = live ? [[radar.live_size, 'Market comparisons']] : [
     [radar.board_size, 'Ranked protocols'], [radar.watchlist_size, 'Watchlist'], [radar.early_size, 'Early finds'],
+    [radar.live_board_rows, 'Live'],
   ];
   const sorts = live ? [['mcap_usd', 'Market cap']] : [['rank', 'Board rank'], ['implied_value_usd', 'Implied value']];
   sorts.push(['tvl_usd', 'TVL'], ['change_7d', '7d change']);
@@ -78,10 +85,10 @@ function renderBoard(view) {
     .sort((a, b) => b.change_7d - a.change_7d).slice(0, 5);
   root.innerHTML = `<section class="hero">
     <div>
-      <p class="eyebrow">${live ? 'MARKET REFERENCE' : 'PRE-TOKEN RESEARCH'}</p>
+      <p class="eyebrow">${live ? 'MARKET REFERENCE' : 'FULL-SNAPSHOT RESEARCH'}</p>
       <h1>${live ? 'Live tokens' : 'The launch board'}</h1>
       <p class="intro">${live ? 'Protocols with a positive market cap recorded by DefiLlama.' :
-        'Ranked by modeled launch value. Every protocol has a six-step research plan.'}</p>
+        `${rows.length} pre-token and live protocols ranked by implied value.`}</p>
     </div>
     <dl class="stats">${stats.map(([value, label]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
   </section>
@@ -102,11 +109,11 @@ function renderBoard(view) {
       <label>Sort by<select name="sort">${sorts.map(([value, label]) => `<option value="${value}" ${state.sort === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
     </div>
     <div class="results-bar">
-      ${live ? '' : `<div class="cohorts" aria-label="Cohort">${[['', 'All protocols'], ['Watchlist', 'Watchlist'], ['Early find', 'Early finds'], ['New listing', 'New listings']]
+      ${live ? '' : `<div class="cohorts" aria-label="Cohort">${[['', 'All protocols'], ['Watchlist', 'Watchlist'], ['Early find', 'Early finds'], ['Live', 'Live'], ['New listing', 'New listings']]
         .map(([value, label]) => `<button data-cohort="${value}" aria-pressed="${state.cohort === value}">${label}</button>`).join('')}</div>`}
       <span id="results" role="status"></span><button class="reset" id="reset">Clear filters</button>
     </div>
-    <div class="table-wrap"><table aria-label="${live ? 'Live-token market values' : 'Ranked pre-token protocols'}">
+    <div class="table-wrap"><table aria-label="${live ? 'Live-token market values' : 'Ranked protocols'}">
       <thead><tr>${live ? '' : '<th scope="col">Rank</th>'}<th scope="col">Protocol</th>
       <th scope="col">Category</th><th scope="col">Chains</th><th class="number" scope="col">TVL</th>
       <th class="number" scope="col">7d TVL change</th><th class="number" scope="col">${live ? 'Market cap' : 'Implied value'}</th></tr></thead>
@@ -137,6 +144,8 @@ function renderBoard(view) {
 
 function renderDetail(row) {
   const b = row.model;
+  const live = row.token_status === 'live';
+  const returns = row.hourly_usd;
   const change = row.change_7d === null ? 'Unreported' : percent.format(row.change_7d) + '%';
   const facts = [
     ['TVL', whole.format(row.tvl_usd)], ['7d TVL change', change],
@@ -151,16 +160,26 @@ function renderDetail(row) {
   root.innerHTML = `<a class="back" href="#board">← Ranked board</a>
     <section class="hero detail-hero"><div>
       <p class="eyebrow">RANK ${String(row.rank).padStart(2, '0')} / ${escape(cohortOf(row).toUpperCase())}${isNew(row) ? ' · NEW ON RADAR' : ''}</p>
-      <h1>${escape(row.name)}</h1><p class="intro">${escape(categoryOf(row))} · No token recorded in the snapshot</p>
-    </div><dl class="stats"><div><dt>Implied launch value</dt><dd>${dollars(row.implied_value_usd)}</dd></div></dl></section>
+      <h1>${escape(row.name)}</h1><p class="intro">${live
+        ? `Token live — market cap ${dollars(row.mcap_usd)}; implied value is a scenario, not a prediction`
+        : `${escape(categoryOf(row))} · No positive market cap in the snapshot`}</p>
+    </div><dl class="stats">${live ? `<div><dt>Market cap</dt><dd>${dollars(row.mcap_usd)}</dd></div>` : ''}
+      <div><dt>Implied value</dt><dd>${dollars(row.implied_value_usd)}</dd></div></dl></section>
     <div class="detail-grid">
-      <section class="panel plan"><div class="panel-heading"><h2>Farm plan</h2><span>NO REWARDS ASSUMED</span></div>
+      <section class="panel plan"><div class="panel-heading"><h2>${live ? 'Research plan' : 'Farm plan'}</h2>
+        <span>${live ? 'RESEARCH ONLY' : 'TRIAL AND EXIT CHECKS'}</span></div>
+      ${live ? '<p class="muted">The token already trades. These steps are for research only, with no farm execution.</p>' : ''}
       <ol>${row.farm_steps.map((step) => {
         const [action, rest] = step.split(' Cost: ');
         const [cost, time] = rest.split(' Time: ');
         return `<li><div>${escape(action)}</div><small><b>Cost</b> ${escape(cost.replace(/\.$/, ''))} <span>·</span> <b>Time</b> ${escape(time.replace(/\.$/, ''))}</small></li>`;
       }).join('')}</ol></section>
       <aside class="detail-side">
+        <section class="panel"><div class="panel-heading"><h2>Net $/hour</h2>
+          <span class="cohort ${returns?.verdict === 'consider' ? 'new' : ''}">${returns?.verdict ?? 'n/a'}</span></div>
+          ${returns ? `<dl class="pairs">${pairs([['Base', hourly.format(returns.base)], ['Conservative', hourly.format(returns.conservative)]])}</dl>
+            <div class="total"><a href="#model">Scenario assumptions ↗</a></div>`
+            : '<div class="total">— · Token already trades</div>'}</section>
         <section class="panel"><div class="panel-heading"><h2>Value breakdown</h2><a href="#model">${escape(radar.model_version)} ↗</a></div>
           <dl class="pairs">${pairs(factors.map(([label, value]) => [label, factor(value)]))}</dl>
           <div class="total">Implied value <strong>${whole.format(row.implied_value_usd)}</strong></div></section>
@@ -218,6 +237,13 @@ function renderChainSummary() {
 
 function renderMethod() {
   const m = radar.model;
+  const coverage = Object.groupBy(radar.rows, cohortOf);
+  const count = (label) => coverage[label]?.length ?? 0;
+  const { overall, grouped, walk_forward: walk, replacement } = radar.validation;
+  const error = ({ mean, median }) => mean === null ? '—' : `${mean.toFixed(4)} / ${median.toFixed(4)}`;
+  const comparison = (stats) => `radar-2 ${error(stats.radar_2)}, baseline ${error(stats.baseline)}`;
+  const meanChange = replacement.mean_improvement_fraction === null ? 'unavailable' :
+    percent.format(-100 * replacement.mean_improvement_fraction) + '% versus baseline';
   const tiers = Object.entries(Object.groupBy(Object.keys(m.category_tiers), (key) => m.category_tiers[key]))
     .sort(([a], [b]) => Number(b) - Number(a))
     .map(([value, categories]) => `${factor(Number(value))} ${categories.join(', ')}`);
@@ -236,8 +262,32 @@ function renderMethod() {
     <p class="muted">Rounded to whole USD with a minimum of $1. The category tiers encode a qualitative launch-precedent assumption.</p>
     <dl>${signals.map(([label, line]) => `<div><dt>${label}</dt><dd>${escape(line)}</dd></div>`).join('')}</dl></section>
     <section class="panel method"><div class="panel-heading"><h2>Coverage and source</h2></div>
-    <p>The board includes every sealed watchlist entry and the highest-scoring eligible pre-token records below the ${dollars(radar.floor_usd)} watchlist floor. The early screen excludes visible product and version markers. Parent relationships are unavailable in the input.</p>
-    <p>Live tokens shows the top ${radar.live_size} non-exchange protocols with a recorded positive market cap. DefiLlama tracked the source snapshot as of ${radar.as_of}.</p></section>`;
+    <p>${radar.rows.length} protocols = ${count('Watchlist')} watchlist + ${count('Early find')} early finds +
+      ${count('Pre-token')} pre-token at or above the floor outside the watchlist + ${count('Live')} live.</p>
+    <p>Sealed source · ${escape(radar.source)} · ${dollars(radar.floor_usd)} watchlist floor.
+      Live means positive reported market cap. Early finds are pre-token below the floor and outside the watchlist.
+      New listings are the ${radar.rows.filter(isNew).length} protocols first tracked within 90 days.
+      The Live tokens tab shows the top ${radar.live_size} non-exchange protocols by positive market cap.</p></section>
+    <section class="panel method"><div class="panel-heading"><h2>Validation</h2></div>
+    <p>Absolute natural log error |ln(implied value ÷ market cap)|. Positive market caps only.
+      Baseline = max(1, round(TVL × 0.25)). Results are mean / median.</p>
+    <p>Overall (n=${overall.radar_2.n}) · ${comparison(overall)}.</p>
+    <p>Grouped evaluation · ${grouped.count} families by category × first chain, ${grouped.singletons} singletons.
+      The model has no fitted parameters, so leave-one-family-out cannot refit.
+      Across family means, ${comparison(grouped)}.</p>
+    <p>Walk-forward split at ${walk.cutoff}. Train (n=${walk.train.radar_2.n}) · ${comparison(walk.train)}.
+      Test (n=${walk.test.radar_2.n}) · ${comparison(walk.test)}. The small test cohort limits interpretation.
+      ${walk.undated} undated records are included only in the overall and grouped results.</p>
+    <p>Decision · ${replacement.decision.toUpperCase()} radar-2 under the rule requiring a mean error improvement
+      of more than 10% to replace it. Mean error change is ${meanChange}.</p></section>
+    <section class="panel method"><div class="panel-heading"><h2>$/hour</h2></div>
+    <p class="formula">(P(airdrop) × allocation value − trial cost) ÷ active hours</p>
+    <p>Allocation assumes a single active farmer receives 0.002% of implied token value. Airdrop probabilities
+      are assumed to be 25% (base) and 5% (conservative). These are scenario inputs.</p>
+    <p>Trial cost assumes $50 at TVL of $100M or more and $25 below it. Active time assumes 42.5 minutes
+      (0.7083 hours) from step midpoints of 7.5 + 10 + 7.5 + 5 + 5 + 7.5 minutes. Waiting adds zero active time.</p>
+    <p>Consider requires base net return of at least +$5/h and positive conservative net return.
+      Live rows have no airdrop-farming scenario.</p></section>`;
   renderCategorySummary();
   renderChainSummary();
 }

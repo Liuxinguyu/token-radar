@@ -1,0 +1,663 @@
+{
+  "as_of": "2026-11-14",
+  "source": "DefiLlama https://api.llama.fi/protocols, fetched 2026-11-14T01:18:33.201Z",
+  "metric": "Absolute natural log error |ln(implied / market cap)| for positive market caps",
+  "baseline": "max(1, round(TVL × 0.25))",
+  "overall": {
+    "radar_2": {
+      "n": 128,
+      "mean": 1.7897067581560355,
+      "median": 1.582110518980822
+    },
+    "baseline": {
+      "n": 128,
+      "mean": 1.7683232946523346,
+      "median": 1.5913849711763342
+    }
+  },
+  "grouped": {
+    "method": "Family = category × first chain. The model has no fitted parameters, so leave-one-family-out cannot refit. This is a grouped error evaluation.",
+    "count": 85,
+    "singletons": 65,
+    "radar_2": {
+      "n": 85,
+      "mean": 1.7042915244987227,
+      "median": 1.6262340486585434
+    },
+    "baseline": {
+      "n": 85,
+      "mean": 1.7042468687474945,
+      "median": 1.698777406586372
+    },
+    "families": [
+      {
+        "category": "Lending",
+        "first_chain": "Ethereum",
+        "n": 6,
+        "radar_2_mean": 2.1918473096121533,
+        "baseline_mean": 2.050110623366592
+      },
+      {
+        "category": "Cross Chain Bridge",
+        "first_chain": "Ethereum",
+        "n": 3,
+        "radar_2_mean": 1.8786457804636019,
+        "baseline_mean": 1.698777406586372
+      },
+      {
+        "category": "Liquidity Manager",
+        "first_chain": "Binance",
+        "n": 1,
+        "radar_2_mean": 2.7885560005184176,
+        "baseline_mean": 2.8103384011950125
+      },
+      {
+        "category": "Liquid Staking",
+        "first_chain": "Ethereum",
+        "n": 5,
+        "radar_2_mean": 2.5104671173553212,
+        "baseline_mean": 2.5300444343583246
+      },
+      {
+        "category": "Collateral Management",
+        "first_chain": "Ethereum",
+        "n": 1,
+        "radar_2_mean": 4.2948355918141505,
+        "baseline_mean": 3.8844654599228257
+      },
+      {
+        "category": "Risk Curators",
+        "first_chain": "Ethereum",
+        "n": 1,
+        "radar_2_mean": 2.494385575621427,
+        "baseline_mean": 2.476445795438528
+      },
+      {
+        "category": "Dexs",
+        "first_chain": "Stellar",
+        "n": 1,
+        "radar_2_mean": 0.05564238365631325,
+        "baseline_mean": 0.15926071751450818
+      },
+      {
+        "category": "Chain",
+        "first_chain": "Astar",
+        "n": 1,
+        "radar_2_mean": 2.6993260898909535,
+        "baseline_mean": 2.493682475467566
+      },
+      {
+        "category": "Yield",
+        "first_chain": "Ethereum",
+        "n": 5,
+        "radar_2_mean": 1.483537109356202,
+        "baseline_mean": 1.5232173242518692
+      },
+      {
+        "category": "Canonical Bridge",
+        "first_chain": "Bitcoin",
+        "n": 1,
+        "radar_2_mean": 0.3239206654284938,
+        "baseline_mean": 0.23656800605555
+      },
+      {
+        "category": "Restaking",
+        "first_chain": "Bitcoin",
+        "n": 1,
+        "radar_2_mean": 2.476168691601882,
+        "baseline_mean": 2.6608903678116596
+      },
+      {
+        "category": "CEX",
+        "first_chain": "Solana",
+        "n": 1,
+        "radar_2_mean": 0.7855378474296599,
+        "baseline_mean": 0.5769309013295265
+      },
+      {
+        "category": "Yield Aggregator",
+        "first_chain": "Ethereum",
+        "n": 2,
+        "radar_2_mean": 1.1299123532159112,
+        "baseline_mean": 1.1262299919818124
+      },
+      {
+        "category": "Yield",
+        "first_chain": "Binance",
+        "n": 1,
+        "radar_2_mean": 1.7041761977204852,
+        "baseline_mean": 1.8368137242821911
+      },
+      {
+        "category": "Lending",
+        "first_chain": "Avalanche",
+        "n": 1,
+        "radar_2_mean": 0.5486383053707754,
+        "baseline_mean": 0.6626016413354416
+      },
+      {
+        "category": "CEX",
+        "first_chain": "Bitcoin",
+        "n": 3,
+        "radar_2_mean": 2.058164775483597,
+        "baseline_mean": 2.063837468566515
+      },
+      {
+        "category": "Lending",
+        "first_chain": "Bifrost Network",
+        "n": 1,
+        "radar_2_mean": 3.034405900872142,
+        "baseline_mean": 2.994216092502688
+      },
+      {
+        "category": "CEX",
+        "first_chain": "Ethereum",
+        "n": 5,
+        "radar_2_mean": 2.193244023380529,
+        "baseline_mean": 2.1260269270850194
+      },
+      {
+        "category": "Basis Trading",
+        "first_chain": "Binance",
+        "n": 2,
+        "radar_2_mean": 2.8247789949182773,
+        "baseline_mean": 2.5948753277288144
+      },
+      {
+        "category": "NFT Marketplace",
+        "first_chain": "Ethereum",
+        "n": 1,
+        "radar_2_mean": 2.160265310889959,
+        "baseline_mean": 2.0802980433076352
+      },
+      {
+        "category": "RWA",
+        "first_chain": "Binance",
+        "n": 2,
+        "radar_2_mean": 1.1829925211831616,
+        "baseline_mean": 0.9866773120350785
+      },
+      {
+        "category": "Bridge",
+        "first_chain": "Ethereum",
+        "n": 3,
+        "radar_2_mean": 1.756549870650047,
+        "baseline_mean": 1.5861381574855224
+      },
+      {
+        "category": "Decentralized AI",
+        "first_chain": "Bittensor",
+        "n": 1,
+        "radar_2_mean": 2.5134491836910597,
+        "baseline_mean": 2.109215434525796
+      },
+      {
+        "category": "Onchain Capital Allocator",
+        "first_chain": "Ethereum",
+        "n": 1,
+        "radar_2_mean": 2.4924095822847603,
+        "baseline_mean": 2.570781023018121
+      },
+      {
+        "category": "Canonical Bridge",
+        "first_chain": "Ethereum",
+        "n": 7,
+        "radar_2_mean": 2.596510388577913,
+        "baseline_mean": 2.374718916218272
+      },
+      {
+        "category": "Restaking",
+        "first_chain": "Ethereum",
+        "n": 1,
+        "radar_2_mean": 1.987187315936593,
+        "baseline_mean": 2.0617659370363453
+      },
+      {
+        "category": "Dexs",
+        "first_chain": "Starknet",
+        "n": 1,
+        "radar_2_mean": 0.09341873804760639,
+        "baseline_mean": 0.31462027463603753
+      },
+      {
+        "category": "Indexes",
+        "first_chain": "Ethereum",
+        "n": 3,
+        "radar_2_mean": 1.2770872402674673,
+        "baseline_mean": 1.4062425771129268
+      },
+      {
+        "category": "Lending",
+        "first_chain": "TON",
+        "n": 1,
+        "radar_2_mean": 1.2157072644271447,
+        "baseline_mean": 1.4127092965352035
+      },
+      {
+        "category": "Lending",
+        "first_chain": "Base",
+        "n": 1,
+        "radar_2_mean": 2.0579099243713044,
+        "baseline_mean": 1.8030346047433046
+      },
+      {
+        "category": "Dexs",
+        "first_chain": "Robinhood Chain",
+        "n": 1,
+        "radar_2_mean": 0.8357345616537166,
+        "baseline_mean": 1.2996137643684373
+      },
+      {
+        "category": "Basis Trading",
+        "first_chain": "Ethereum",
+        "n": 2,
+        "radar_2_mean": 0.8954452495596522,
+        "baseline_mean": 0.848756859092267
+      },
+      {
+        "category": "Token Locker",
+        "first_chain": "Binance",
+        "n": 1,
+        "radar_2_mean": 4.235208332755655,
+        "baseline_mean": 4.329448379720578
+      },
+      {
+        "category": "CDP",
+        "first_chain": "Ethereum",
+        "n": 2,
+        "radar_2_mean": 0.18313278846506384,
+        "baseline_mean": 0.20475529529068875
+      },
+      {
+        "category": "Dual-Token Stablecoin",
+        "first_chain": "Ethereum",
+        "n": 1,
+        "radar_2_mean": 1.9963271679690093,
+        "baseline_mean": 2.0678253274880176
+      },
+      {
+        "category": "Derivatives",
+        "first_chain": "Arbitrum",
+        "n": 1,
+        "radar_2_mean": 1.3954687267928279,
+        "baseline_mean": 1.70579965979058
+      },
+      {
+        "category": "Bridge",
+        "first_chain": "GravityBridge",
+        "n": 1,
+        "radar_2_mean": 3.2356347327985864,
+        "baseline_mean": 3.441874531114649
+      },
+      {
+        "category": "Onchain Capital Allocator",
+        "first_chain": "Base",
+        "n": 1,
+        "radar_2_mean": 3.520674966624194,
+        "baseline_mean": 3.753397683047716
+      },
+      {
+        "category": "Yield",
+        "first_chain": "Hyperliquid L1",
+        "n": 2,
+        "radar_2_mean": 1.1811283265975083,
+        "baseline_mean": 1.0573941535143365
+      },
+      {
+        "category": "Yield Aggregator",
+        "first_chain": "Base",
+        "n": 1,
+        "radar_2_mean": 0.11869209198971338,
+        "baseline_mean": 0.006100332645770887
+      },
+      {
+        "category": "Options",
+        "first_chain": "Arbitrum",
+        "n": 1,
+        "radar_2_mean": 1.9903961004841664,
+        "baseline_mean": 1.8013836310978752
+      },
+      {
+        "category": "Liquid Staking",
+        "first_chain": "TON",
+        "n": 1,
+        "radar_2_mean": 0.4657143475562203,
+        "baseline_mean": 0.430427227760519
+      },
+      {
+        "category": "RWA",
+        "first_chain": "Solana",
+        "n": 1,
+        "radar_2_mean": 1.644979211115315,
+        "baseline_mean": 1.9402041792379494
+      },
+      {
+        "category": "Dexs",
+        "first_chain": "HydraDX",
+        "n": 1,
+        "radar_2_mean": 1.7892535141477592,
+        "baseline_mean": 1.9479085965156424
+      },
+      {
+        "category": "Cross Chain Bridge",
+        "first_chain": "Binance",
+        "n": 1,
+        "radar_2_mean": 0.3597817818017933,
+        "baseline_mean": 0.057661656057995905
+      },
+      {
+        "category": "Liquid Staking",
+        "first_chain": "Berachain",
+        "n": 1,
+        "radar_2_mean": 1.7546647623489067,
+        "baseline_mean": 1.9851937188546938
+      },
+      {
+        "category": "RWA",
+        "first_chain": "Sei",
+        "n": 1,
+        "radar_2_mean": 0.5327851078649526,
+        "baseline_mean": 0.5055591574829305
+      },
+      {
+        "category": "Lending",
+        "first_chain": "Kava",
+        "n": 1,
+        "radar_2_mean": 3.3005390542299438,
+        "baseline_mean": 3.4026708911535706
+      },
+      {
+        "category": "Lending",
+        "first_chain": "Flare",
+        "n": 1,
+        "radar_2_mean": 3.1223526423004273,
+        "baseline_mean": 3.0832686950678565
+      },
+      {
+        "category": "Liquid Restaking",
+        "first_chain": "Solana",
+        "n": 1,
+        "radar_2_mean": 2.3193419895905736,
+        "baseline_mean": 2.5034320995081436
+      },
+      {
+        "category": "Lending",
+        "first_chain": "Cardano",
+        "n": 1,
+        "radar_2_mean": 0.3264469334022971,
+        "baseline_mean": 0.5255177865687086
+      },
+      {
+        "category": "Bridge",
+        "first_chain": "Bitcoin",
+        "n": 2,
+        "radar_2_mean": 1.288980789718995,
+        "baseline_mean": 1.2757245254660265
+      },
+      {
+        "category": "Dexs",
+        "first_chain": "Merlin",
+        "n": 1,
+        "radar_2_mean": 2.5948431319714427,
+        "baseline_mean": 2.437530056540086
+      },
+      {
+        "category": "Lending",
+        "first_chain": "Proton",
+        "n": 1,
+        "radar_2_mean": 0.09714696306792799,
+        "baseline_mean": 0.26132616241112805
+      },
+      {
+        "category": "AI Agents",
+        "first_chain": "Ethereum",
+        "n": 1,
+        "radar_2_mean": 1.4405077650308988,
+        "baseline_mean": 1.2676049022797242
+      },
+      {
+        "category": "Staking Pool",
+        "first_chain": "Ethereum",
+        "n": 2,
+        "radar_2_mean": 4.86559463051165,
+        "baseline_mean": 5.225149339265377
+      },
+      {
+        "category": "Dexs",
+        "first_chain": "Osmosis",
+        "n": 1,
+        "radar_2_mean": 2.6659184152227318,
+        "baseline_mean": 2.498536345502583
+      },
+      {
+        "category": "Launchpad",
+        "first_chain": "Binance",
+        "n": 1,
+        "radar_2_mean": 0.7622903931101005,
+        "baseline_mean": 0.6494545576106165
+      },
+      {
+        "category": "Dexs",
+        "first_chain": "Polygon",
+        "n": 1,
+        "radar_2_mean": 1.5379869893031004,
+        "baseline_mean": 1.6092479165325322
+      },
+      {
+        "category": "Privacy",
+        "first_chain": "Ethereum",
+        "n": 3,
+        "radar_2_mean": 1.7876388845554034,
+        "baseline_mean": 1.742856135766858
+      },
+      {
+        "category": "Prediction Market",
+        "first_chain": "Arbitrum",
+        "n": 1,
+        "radar_2_mean": 7.88240670575351,
+        "baseline_mean": 7.378269962598333
+      },
+      {
+        "category": "RWA",
+        "first_chain": "Ethereum",
+        "n": 2,
+        "radar_2_mean": 0.5529285005537681,
+        "baseline_mean": 0.6047676769936388
+      },
+      {
+        "category": "Liquid Restaking",
+        "first_chain": "Ethereum",
+        "n": 1,
+        "radar_2_mean": 0.26106334827077676,
+        "baseline_mean": 0.32228620747848585
+      },
+      {
+        "category": "CDP",
+        "first_chain": "Monad",
+        "n": 1,
+        "radar_2_mean": 3.465468968814483,
+        "baseline_mean": 3.448254326548776
+      },
+      {
+        "category": "Yield",
+        "first_chain": "xDai",
+        "n": 1,
+        "radar_2_mean": 1.2515631107027905,
+        "baseline_mean": 1.3872798716803023
+      },
+      {
+        "category": "Dexs",
+        "first_chain": "Solana",
+        "n": 1,
+        "radar_2_mean": 0.7925484785585339,
+        "baseline_mean": 0.900560649311099
+      },
+      {
+        "category": "Basis Trading",
+        "first_chain": "Solana",
+        "n": 2,
+        "radar_2_mean": 1.309326324120466,
+        "baseline_mean": 1.3483425426339846
+      },
+      {
+        "category": "Dexs",
+        "first_chain": "TON",
+        "n": 1,
+        "radar_2_mean": 1.5321512222751748,
+        "baseline_mean": 1.7533036935646436
+      },
+      {
+        "category": "Payments",
+        "first_chain": "Solana",
+        "n": 1,
+        "radar_2_mean": 0.4841860747702289,
+        "baseline_mean": 0.580667416301671
+      },
+      {
+        "category": "RWA",
+        "first_chain": "Tron",
+        "n": 1,
+        "radar_2_mean": 0.15607877765901695,
+        "baseline_mean": 0.19891611899658262
+      },
+      {
+        "category": "Payments",
+        "first_chain": "Base",
+        "n": 1,
+        "radar_2_mean": 0.08101023724778042,
+        "baseline_mean": 0.11562743144278659
+      },
+      {
+        "category": "Dexs",
+        "first_chain": "Ethereum",
+        "n": 1,
+        "radar_2_mean": 1.800263055462253,
+        "baseline_mean": 1.807723273728723
+      },
+      {
+        "category": "Token Locker",
+        "first_chain": "Ethereum",
+        "n": 1,
+        "radar_2_mean": 1.4410704088268669,
+        "baseline_mean": 1.3441390079285958
+      },
+      {
+        "category": "Lending",
+        "first_chain": "Cronos",
+        "n": 1,
+        "radar_2_mean": 0.7168867371099624,
+        "baseline_mean": 0.6356737895219502
+      },
+      {
+        "category": "Dexs",
+        "first_chain": "Thorchain",
+        "n": 1,
+        "radar_2_mean": 2.5215649400979028,
+        "baseline_mean": 2.543910390813897
+      },
+      {
+        "category": "DOR",
+        "first_chain": "Ethereum",
+        "n": 1,
+        "radar_2_mean": 0.9202666797348693,
+        "baseline_mean": 1.0242641440568652
+      },
+      {
+        "category": "RWA",
+        "first_chain": "Etherlink",
+        "n": 1,
+        "radar_2_mean": 1.4591206280871918,
+        "baseline_mean": 1.246746901863411
+      },
+      {
+        "category": "RWA",
+        "first_chain": "Arbitrum",
+        "n": 1,
+        "radar_2_mean": 0.7054903815804422,
+        "baseline_mean": 0.4779996273947652
+      },
+      {
+        "category": "Liquid Staking",
+        "first_chain": "Cronos",
+        "n": 1,
+        "radar_2_mean": 1.8939975972898706,
+        "baseline_mean": 1.8178739670196724
+      },
+      {
+        "category": "Derivatives",
+        "first_chain": "Base",
+        "n": 1,
+        "radar_2_mean": 2.2657996783188676,
+        "baseline_mean": 2.467174139297497
+      },
+      {
+        "category": "Liquid Staking",
+        "first_chain": "ICP",
+        "n": 1,
+        "radar_2_mean": 0.20489856745406282,
+        "baseline_mean": 0.29708504356516763
+      },
+      {
+        "category": "Basis Trading",
+        "first_chain": "Base",
+        "n": 1,
+        "radar_2_mean": 1.6262340486585434,
+        "baseline_mean": 1.384677073871837
+      },
+      {
+        "category": "Leveraged Farming",
+        "first_chain": "Ethereum",
+        "n": 1,
+        "radar_2_mean": 0.16137458941535704,
+        "baseline_mean": 0.37133826875808496
+      },
+      {
+        "category": "Yield Aggregator",
+        "first_chain": "Avalanche",
+        "n": 1,
+        "radar_2_mean": 1.9762957194113813,
+        "baseline_mean": 2.0761464393030495
+      },
+      {
+        "category": "AI Agents",
+        "first_chain": "Base",
+        "n": 1,
+        "radar_2_mean": 0.34849639563948354,
+        "baseline_mean": 0.250797648674292
+      }
+    ]
+  },
+  "walk_forward": {
+    "cutoff": "2026-01-01",
+    "train": {
+      "radar_2": {
+        "n": 86,
+        "mean": 1.6408844698580365,
+        "median": 1.4436803548789239
+      },
+      "baseline": {
+        "n": 86,
+        "mean": 1.6296384150744048,
+        "median": 1.3936621141673142
+      }
+    },
+    "test": {
+      "radar_2": {
+        "n": 9,
+        "mean": 2.1901359049132556,
+        "median": 2.3680888914468534
+      },
+      "baseline": {
+        "n": 9,
+        "mean": 2.158322958525142,
+        "median": 1.9402041792379494
+      }
+    },
+    "undated": 33
+  },
+  "replacement": {
+    "rule": "Replace radar-2 only if its mean error beats the baseline by more than 10%.",
+    "mean_improvement_fraction": -0.012092507952797767,
+    "decision": "keep"
+  }
+}

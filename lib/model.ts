@@ -65,9 +65,6 @@ export const MODEL: ModelConstants = {
 /** The model's version label: the dashboard names it and the rules quote it. */
 export const MODEL_VERSION = 'radar-2';
 
-/** How many pre-token protocols below the watchlist floor the early radar carries, by implied value. */
-export const EARLY_ROWS = 160;
-
 /** How many live-token protocols the Live token view carries, by market cap. */
 export const LIVE_ROWS = 24;
 
@@ -91,7 +88,8 @@ export interface BoardRow {
   listed_at: string | null;
   gecko_id: string | null;
   symbol: string | null;
-  token_status: 'pre-token';
+  token_status: 'pre-token' | 'live';
+  hourly_usd: { base: number; conservative: number; verdict: 'consider' | 'below-bar' } | null;
   age_days: number | null;
   implied_value_usd: number;
   model: Breakdown;
@@ -132,6 +130,7 @@ export interface RadarData {
   board_size: number;
   early_size: number;
   live_size: number;
+  live_board_rows: number;
   rows: RadarRow[];
   live: LiveRow[];
 }
@@ -188,42 +187,35 @@ export function impliedValue(protocol: SnapshotProtocol, asOf: string, model: Mo
   return { implied, age, breakdown };
 }
 
-/** DefiLlama's version-marker rule: a name ending in a release is a pool of another protocol. */
-const VERSIONED = /\s(V\d+(\.\d+)?|v\d+(\.\d+)?|\d+\.\d+)$/;
-
-/** Whether a protocol records no token at all. */
+/** Whether the snapshot lacks a positive market cap. */
 export function isPreToken(p: SnapshotProtocol): boolean {
-  return p.mcap_usd === null && p.gecko_id === null && p.symbol === null;
+  return (p.mcap_usd ?? 0) <= 0;
 }
 
-const PRODUCT_CATEGORIES = new Set([
-  'Bridge', 'Canonical Bridge', 'Cross Chain Bridge', 'Liquid Staking', 'Liquid Restaking',
-  'Restaked BTC', 'CEX', 'Stablecoin Wrapper',
-]);
-const PRODUCT_NAME = /\b(?:wrapped|staked|staking)\b|^(?:Binance|Coinbase|Bybit|Kraken|Bitget|OKX|Bitfinex|Gemini)\b/i;
+const STEP_MINUTES = [[5, 10], [10, 10], [5, 10], [5, 5], [5, 5], [5, 10]] as const;
+const STEP_TIMES = STEP_MINUTES.map(([min, max]) => min === max ? `${min} min` : `${min}–${max} min`);
+// Sum the six active-time midpoints (42.5 min). Check-in and settlement waits add zero active time.
+const ACTIVE_HOURS = Number((STEP_MINUTES.reduce((sum, [min, max]) => sum + (min + max) / 2, 0) / 60).toFixed(4));
 
-export function isRankable(p: SnapshotProtocol): boolean {
-  return isPreToken(p) && !PRODUCT_CATEGORIES.has(p.category ?? '') &&
-    !VERSIONED.test(p.name) && !PRODUCT_NAME.test(p.name);
+function trialCost(tvl: number): number {
+  return tvl >= 100_000_000 ? 50 : 25;
 }
 
-/** The headline sentence's figures: how many watchlist slugs, how many rows, how many live protocols. */
-export interface BoardSummary {
-  watchlist_size: number;
-  board_size: number;
-  early_size: number;
-  live_size: number;
+function hourlyReturn(p: SnapshotProtocol, implied: number): BoardRow['hourly_usd'] {
+  if (!isPreToken(p)) return null;
+  const allocation = implied * 0.00002;
+  const cost = trialCost(p.tvl_usd);
+  const base = Number(((0.25 * allocation - cost) / ACTIVE_HOURS).toFixed(2));
+  const conservative = Number(((0.05 * allocation - cost) / ACTIVE_HOURS).toFixed(2));
+  return { base, conservative, verdict: base >= 5 && conservative > 0 ? 'consider' : 'below-bar' };
 }
 
 /** The protocols the board ranks, strongest first, with ranks 1..n. */
 export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): BoardRow[] {
-  const watchlist = new Set(snapshot.watchlist);
   const scored = snapshot.protocols
-    .filter((p) => watchlist.has(p.slug) || (p.tvl_usd < snapshot.floor_usd && isRankable(p)))
     .map((p) => ({ p, ...impliedValue(p, snapshot.as_of, model) }))
     .sort((a, b) => b.implied - a.implied || (a.p.slug < b.p.slug ? -1 : a.p.slug > b.p.slug ? 1 : 0));
-  let earlyCount = 0;
-  return scored.filter(({ p }) => watchlist.has(p.slug) || earlyCount++ < EARLY_ROWS).map((s, i) => ({
+  return scored.map((s, i) => ({
     rank: i + 1,
     slug: s.p.slug,
     name: s.p.name,
@@ -235,7 +227,8 @@ export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): B
     listed_at: s.p.listed_at,
     gecko_id: s.p.gecko_id,
     symbol: s.p.symbol,
-    token_status: 'pre-token',
+    token_status: isPreToken(s.p) ? 'pre-token' : 'live',
+    hourly_usd: hourlyReturn(s.p, s.implied),
     age_days: s.age,
     implied_value_usd: s.implied,
     model: s.breakdown,
@@ -288,8 +281,19 @@ const REVIEW_ROUTE: Route = [
 export function farmSteps(p: SnapshotProtocol, age: number | null): FarmStep[] {
   const chain = p.chains[0];
   const network = chain ? ` on ${chain}` : ' after confirming a supported network';
-  const capital = p.tvl_usd >= 100_000_000 ? 50 : 25;
+  const capital = trialCost(p.tvl_usd);
   const reviewDays = age === null || age < 180 ? 3 : 7;
+  if (!isPreToken(p)) {
+    const actions = [
+      `Find ${p.name}'s official documentation. Confirm the supported deployment${network}`,
+      'Check the token contract and circulating supply against the market cap in the snapshot',
+      'Compare recent trading volume, liquidity and quoted spreads across listed markets',
+      'Record the market cap, TVL and valuation assumptions in a dated research log',
+      `After ${reviewDays} days, review market cap and TVL again and record any material changes`,
+      'Check upcoming unlocks and governance proposals. Record which changes would invalidate the valuation scenario',
+    ];
+    return actions.map((text, i) => ({ text, cost: '$0', time: STEP_TIMES[i]! }));
+  }
   const category = p.category ?? '';
   const route = ROUTES[category] ??
     (/yield|vault|farm|curator|allocator/i.test(category) ? ROUTES.Yield! :
@@ -299,18 +303,18 @@ export function farmSteps(p: SnapshotProtocol, age: number | null): FarmStep[] {
   const trial = [ROUTES.Dexs, ROUTES.Lending, ROUTES.Yield, ROUTES['Liquidity Manager']].includes(route);
   return [
     { text: `Find ${p.name}'s official documentation. Confirm the supported deployment${network} and locate its exit instructions`,
-      cost: '$0', time: '5–10 min' },
-    { text: route[0] + network, cost: '$0 to preview', time: '10 min' },
+      cost: '$0', time: STEP_TIMES[0]! },
+    { text: route[0] + network, cost: '$0 to preview', time: STEP_TIMES[1]! },
     { text: trial
         ? `If the preview and exit terms check out, execute one action with at most $${capital} of principal. Skip it if the minimum exceeds the cap or the quoted fees outweigh the test`
         : 'Record the preview, access requirements and any account permissions. If there is no documented self-serve action, keep this as a research-only entry',
-      cost: trial ? `up to $${capital} suggested principal plus displayed fees` : '$0', time: '5–10 min' },
+      cost: trial ? `up to $${capital} suggested principal plus displayed fees` : '$0', time: STEP_TIMES[2]! },
     { text: 'Save the quote, network and date in a log. If you transacted, add the transaction ID and actual fees and verify the balance in the app',
-      cost: '$0', time: '5 min' },
+      cost: '$0', time: STEP_TIMES[3]! },
     { text: `Set a ${reviewDays}-day check-in. ${route[1]}`,
-      cost: '$0 to review', time: `5 min after ${reviewDays} days` },
+      cost: '$0 to review', time: `${STEP_TIMES[4]} after ${reviewDays} days` },
     { text: `${route[2]}. If you transact, record the final balance and actual fees in the log`,
-      cost: 'displayed network or exit fees if transacting', time: '5–10 min plus any settlement wait' },
+      cost: 'displayed network or exit fees if transacting', time: `${STEP_TIMES[5]} plus any settlement wait` },
   ];
 }
 
@@ -345,8 +349,9 @@ export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): {
     model_version: MODEL_VERSION,
     watchlist_size: snapshot.watchlist.length,
     board_size: board.length,
-    early_size: rows.filter((row) => !row.watchlist).length,
+    early_size: rows.filter((row) => !row.watchlist && row.token_status === 'pre-token' && row.tvl_usd < snapshot.floor_usd).length,
     live_size: live.length,
+    live_board_rows: rows.filter((row) => row.token_status === 'live').length,
     rows,
     live,
   };
