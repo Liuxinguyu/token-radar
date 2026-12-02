@@ -76,6 +76,6 @@ for (const name of shots) {
 writeFileSync(join(out, 'dossier.json'), buildDossier(out, { text_max_bytes: TEXT_MAX_BYTES, screenshots: SCREENSHOT_CAPS, dashboard: { max_files: 400, max_bytes: 4_194_304 } }));
 
 process.stdout.write(
-  `token radar: ${board.length} rows scored (${board.length - radar.live_board_rows} pre-token, ${radar.live_board_rows} live), ${radar.watchlist_size} watchlist, ${radar.early_size} early finds, ${radar.live_size} in Live tokens\n` +
+  `token radar: ${board.length} ranked pre-token board rows, ${radar.watchlist_size} watchlist, ${radar.early_size} early finds, ${radar.live_size} live in the Live view, ${radar.coverage.pre_token_cex} pre-token CEX excluded\n` +
     `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (3 files), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
 );

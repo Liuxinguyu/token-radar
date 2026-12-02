@@ -65,9 +65,6 @@ export const MODEL: ModelConstants = {
 /** The model's version label: the dashboard names it and the rules quote it. */
 export const MODEL_VERSION = 'radar-2';
 
-/** How many live-token protocols the Live token view carries, by market cap. */
-export const LIVE_ROWS = 24;
-
 /** A farm step: the action, what it costs, and how long it takes. */
 export interface FarmStep {
   text: string;
@@ -131,6 +128,18 @@ export interface RadarData {
   early_size: number;
   live_size: number;
   live_board_rows: number;
+  coverage: {
+    total: number;
+    board: number;
+    live: number;
+    live_cex: number;
+    pre_token_cex: number;
+    cex_total: number;
+    watchlist: number;
+    early: number;
+    consider: number;
+    new_listings: number;
+  };
   rows: RadarRow[];
   live: LiveRow[];
 }
@@ -213,6 +222,7 @@ function hourlyReturn(p: SnapshotProtocol, implied: number): BoardRow['hourly_us
 /** The protocols the board ranks, strongest first, with ranks 1..n. */
 export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): BoardRow[] {
   const scored = snapshot.protocols
+    .filter((p) => isPreToken(p) && p.category !== 'CEX')
     .map((p) => ({ p, ...impliedValue(p, snapshot.as_of, model) }))
     .sort((a, b) => b.implied - a.implied || (a.p.slug < b.p.slug ? -1 : a.p.slug > b.p.slug ? 1 : 0));
   return scored.map((s, i) => ({
@@ -227,7 +237,7 @@ export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): B
     listed_at: s.p.listed_at,
     gecko_id: s.p.gecko_id,
     symbol: s.p.symbol,
-    token_status: isPreToken(s.p) ? 'pre-token' : 'live',
+    token_status: 'pre-token',
     hourly_usd: hourlyReturn(s.p, s.implied),
     age_days: s.age,
     implied_value_usd: s.implied,
@@ -321,9 +331,8 @@ export function farmSteps(p: SnapshotProtocol, age: number | null): FarmStep[] {
 /** The live-token protocols, by market cap, for the dashboard's Live token view. */
 export function liveRows(snapshot: Snapshot): LiveRow[] {
   return snapshot.protocols
-    .filter((p) => (p.mcap_usd ?? 0) > 0 && p.category !== 'CEX')
+    .filter((p) => (p.mcap_usd ?? 0) > 0)
     .sort((a, b) => (b.mcap_usd ?? 0) - (a.mcap_usd ?? 0) || b.tvl_usd - a.tvl_usd)
-    .slice(0, LIVE_ROWS)
     .map((p) => ({
       slug: p.slug,
       name: p.name,
@@ -341,17 +350,32 @@ export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): {
   const live = liveRows(snapshot);
   const watchlist = new Set(snapshot.watchlist);
   const rows = board.map((row) => ({ ...row, watchlist: watchlist.has(row.slug) }));
+  const liveCex = live.filter((row) => row.category === 'CEX').length;
+  const preTokenCex = snapshot.protocols.filter((p) => isPreToken(p) && p.category === 'CEX').length;
+  const coverage = {
+    total: snapshot.protocols.length,
+    board: board.length,
+    live: live.length,
+    live_cex: liveCex,
+    pre_token_cex: preTokenCex,
+    cex_total: liveCex + preTokenCex,
+    watchlist: rows.filter((row) => row.watchlist).length,
+    early: rows.filter((row) => !row.watchlist && row.tvl_usd < snapshot.floor_usd).length,
+    consider: rows.filter((row) => row.hourly_usd?.verdict === 'consider').length,
+    new_listings: rows.filter((row) => row.age_days !== null && row.age_days <= 90).length,
+  };
   const radar: RadarData = {
     as_of: snapshot.as_of,
     source: snapshot.source,
     floor_usd: snapshot.floor_usd,
     model,
     model_version: MODEL_VERSION,
-    watchlist_size: snapshot.watchlist.length,
-    board_size: board.length,
-    early_size: rows.filter((row) => !row.watchlist && row.token_status === 'pre-token' && row.tvl_usd < snapshot.floor_usd).length,
+    watchlist_size: coverage.watchlist,
+    board_size: coverage.board,
+    early_size: coverage.early,
     live_size: live.length,
-    live_board_rows: rows.filter((row) => row.token_status === 'live').length,
+    live_board_rows: 0,
+    coverage,
     rows,
     live,
   };
